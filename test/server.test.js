@@ -1,22 +1,17 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs/promises");
-const os = require("node:os");
-const path = require("node:path");
 const { after, before, test } = require("node:test");
 
-const tempDirectory = path.join(os.tmpdir(), `northline-test-${process.pid}`);
-process.env.CONTACTS_FILE = path.join(tempDirectory, "inquiries.jsonl");
 process.env.IMAGE_UPLOAD_TOKEN = "test-image-upload-token";
 delete process.env.IMAGEKIT_PRIVATE_KEY;
 delete process.env.GROQ_API_KEY;
 
 const { app } = require("../server");
+const { Inquiry } = require("../services/contactService");
 const { createChatReply } = require("../services/aiService");
 let server;
 let baseUrl;
 
 before(async () => {
-  await fs.mkdir(tempDirectory, { recursive: true });
   server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -24,7 +19,6 @@ before(async () => {
 
 after(async () => {
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-  await fs.rm(tempDirectory, { recursive: true, force: true });
 });
 
 test("serves the landing page and health endpoint", async () => {
@@ -38,27 +32,65 @@ test("serves the landing page and health endpoint", async () => {
 });
 
 test("validates and persists a contact inquiry", async () => {
-  const invalid = await fetch(`${baseUrl}/api/contact`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: "Sam", email: "not-an-email" }),
-  });
-  assert.equal(invalid.status, 400);
+  const originalCreate = Inquiry.create;
+  let savedInquiry;
+  Inquiry.create = async (inquiry) => {
+    savedInquiry = inquiry;
+    return inquiry;
+  };
 
-  const response = await fetch(`${baseUrl}/api/contact`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: "Sam Builder",
-      email: "sam@example.com",
-      phone: "",
-      projectType: "New home",
-      message: "We are planning a new home.",
-    }),
+  try {
+    const invalid = await fetch(`${baseUrl}/api/contact`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Sam", email: "not-an-email" }),
+    });
+    assert.equal(invalid.status, 400);
+    assert.equal(savedInquiry, undefined);
+
+    const response = await fetch(`${baseUrl}/api/contact`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Sam Builder",
+        email: "sam@example.com",
+        phone: "",
+        projectType: "New home",
+        message: "We are planning a new home.",
+      }),
+    });
+    assert.equal(response.status, 201);
+    assert.equal(savedInquiry.email, "sam@example.com");
+    assert.equal(savedInquiry.name, "Sam Builder");
+  } finally {
+    Inquiry.create = originalCreate;
+  }
+});
+
+test("validates and trims MongoDB inquiry fields", async () => {
+  const inquiry = new Inquiry({
+    name: " Sam Builder ",
+    email: " sam@example.com ",
+    phone: " 555-0100 ",
+    projectType: "New home",
+    message: " A new project ",
+    submittedAt: new Date().toISOString(),
   });
-  assert.equal(response.status, 201);
-  const records = (await fs.readFile(process.env.CONTACTS_FILE, "utf8")).trim().split("\n");
-  assert.equal(JSON.parse(records[0]).email, "sam@example.com");
+  await inquiry.validate();
+  assert.equal(inquiry.name, "Sam Builder");
+  assert.equal(inquiry.email, "sam@example.com");
+  assert.equal(inquiry.phone, "555-0100");
+  assert.equal(inquiry.message, "A new project");
+
+  await assert.rejects(new Inquiry().validate(), (error) => {
+    assert.equal(error.name, "ValidationError");
+    assert.ok(error.errors.name);
+    assert.ok(error.errors.email);
+    assert.ok(error.errors.projectType);
+    assert.ok(error.errors.message);
+    assert.ok(error.errors.submittedAt);
+    return true;
+  });
 });
 
 test("uses the forwarded client IP for contact rate limiting", async () => {

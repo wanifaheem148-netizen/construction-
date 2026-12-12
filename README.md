@@ -38,7 +38,7 @@ routes/
   images.js        Token-protected ImageKit upload endpoint
 services/
   aiService.js      Server-side Groq chat-completions integration
-  contactService.js Persist inquiries to JSON Lines
+  contactService.js Mongoose model and inquiry persistence
   imageKitService.js Server-side ImageKit integration
 server.js          Express application, security headers, static hosting
 .env.example       Configuration template
@@ -47,7 +47,7 @@ server.js          Express application, security headers, static hosting
 ## API
 
 - `POST /api/chat` accepts `{ "messages": [{ "role": "user", "content": "..." }] }` and returns `{ "reply": "..." }`. The server validates message history, applies a rate limit, and calls the configured model using a server-side API key.
-- `POST /api/contact` accepts `{ "name", "email", "phone", "projectType", "message" }`. Valid inquiries are appended to the file configured by `CONTACTS_FILE` (default: `data/inquiries.jsonl`). Keep this file private and configure an appropriate retention and backup policy before production use.
+- `POST /api/contact` accepts `{ "name", "email", "phone", "projectType", "message" }`. Valid inquiries are stored in MongoDB using the connection configured by `MONGODB_URI`.
 - `POST /api/images/upload` accepts one multipart image in the `image` field (JPEG, PNG, GIF, or WebP, up to 5 MB) and requires `Authorization: Bearer <IMAGE_UPLOAD_TOKEN>`. Successful uploads return ImageKit's `url`, `fileId`, and image metadata. The endpoint is rate-limited; do not expose the upload token in browser code.
 
 Example upload:

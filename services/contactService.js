@@ -1,10 +1,18 @@
-const fs = require("node:fs/promises");
-const path = require("node:path");
+const mongoose = require("mongoose");
+
+const inquirySchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, trim: true },
+  phone: { type: String, default: "", trim: true },
+  projectType: { type: String, required: true },
+  message: { type: String, required: true, trim: true },
+  submittedAt: { type: String, required: true },
+});
+
+const Inquiry = mongoose.models.Inquiry || mongoose.model("Inquiry", inquirySchema);
 
 async function saveInquiry(inquiry) {
-  const filePath = path.resolve(process.env.CONTACTS_FILE || path.join(__dirname, "..", "data", "inquiries.jsonl"));
-  await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.appendFile(filePath, `${JSON.stringify(inquiry)}\n`, { encoding: "utf8", mode: 0o600 });
+  return Inquiry.create(inquiry);
 }
 
-module.exports = { saveInquiry };
+module.exports = { Inquiry, saveInquiry };

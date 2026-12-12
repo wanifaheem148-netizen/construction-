@@ -48,11 +48,11 @@ app.use((error, _req, res, _next) => {
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
-  connectToDatabase()
-    .then(() => {
+  async function startServer() {
+    try {
+      await connectToDatabase();
       app.listen(port, () => console.log(`Northline Build Co. is running at http://localhost:${port}`));
-    })
-    .catch((error) => {
+    } catch (error) {
       const details = error && typeof error === "object"
         ? {
             name: error.name,
@@ -63,7 +63,10 @@ if (require.main === module) {
         : { message: String(error) };
       console.error(`MongoDB connection failed: ${JSON.stringify(details)}`);
       process.exitCode = 1;
-    });
+    }
+  }
+
+  startServer();
 }
 
 module.exports = { app };
