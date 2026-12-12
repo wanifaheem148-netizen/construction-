@@ -52,7 +52,15 @@ if (require.main === module) {
       app.listen(port, () => console.log(`Northline Build Co. is running at http://localhost:${port}`));
     })
     .catch((error) => {
-      console.error("MongoDB connection failed:", error);
+      const details = error && typeof error === "object"
+        ? {
+            name: error.name,
+            message: error.message || String(error),
+            code: error.code,
+            codeName: error.codeName,
+          }
+        : { message: String(error) };
+      console.error(`MongoDB connection failed: ${JSON.stringify(details)}`);
       process.exitCode = 1;
     });
 }
