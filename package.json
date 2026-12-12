@@ -1,0 +1,24 @@
+{
+  "name": "northline-build-co",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Responsive construction company website with an AI construction assistant",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@imagekit/nodejs": "^7.15.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "mongoose": "^9.13.4",
+    "multer": "^2.5.0"
+  }
+}
