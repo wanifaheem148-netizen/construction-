@@ -13,7 +13,7 @@ A responsive construction company website built with HTML, CSS, and vanilla Java
 npm install
 ```
 
-Copy `.env.example` to `.env`, then set your `GROQ_API_KEY` from the Groq console. The key stays on the server and is never sent to the browser. `GROQ_MODEL` selects the model and defaults to `openai/gpt-oss-20b`. If no key is configured, the website and contact form remain available and the chat gives a clear setup message.
+Copy `.env.example` to `.env`, then set your `MONGODB_URI` and `GROQ_API_KEY`. For MongoDB Atlas, use the connection string from your cluster, create a database user, and allow the deployment's outbound IP address in the Atlas IP access list. If the password contains reserved URI characters, percent-encode them. The app will not start without `MONGODB_URI`. The Groq key stays on the server and is never sent to the browser. `GROQ_MODEL` selects the model and defaults to `openai/gpt-oss-20b`. If no Groq key is configured, the website and contact form remain available and the chat gives a clear setup message.
 
 To enable image uploads, set `IMAGEKIT_PRIVATE_KEY` from your ImageKit dashboard and replace `IMAGE_UPLOAD_TOKEN` with a long, random secret. Keep both values server-side in `.env`; do not put them in browser code.
 
