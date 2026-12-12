@@ -61,6 +61,23 @@ test("validates and persists a contact inquiry", async () => {
   assert.equal(JSON.parse(records[0]).email, "sam@example.com");
 });
 
+test("uses the forwarded client IP for contact rate limiting", async () => {
+  const submitInvalidInquiry = (ip) => fetch(`${baseUrl}/api/contact`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Forwarded-For": ip,
+    },
+    body: JSON.stringify({}),
+  });
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    assert.equal((await submitInvalidInquiry("203.0.113.10")).status, 400);
+  }
+  assert.equal((await submitInvalidInquiry("203.0.113.10")).status, 429);
+  assert.equal((await submitInvalidInquiry("203.0.113.11")).status, 400);
+});
+
 test("validates chat input and reports missing Groq configuration", async () => {
   const invalid = await fetch(`${baseUrl}/api/chat`, {
     method: "POST",

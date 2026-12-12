@@ -10,6 +10,7 @@ const { imageRouter } = require("./routes/images");
 const app = express();
 const publicDirectory = path.join(__dirname, "public");
 
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet({
   contentSecurityPolicy: {
